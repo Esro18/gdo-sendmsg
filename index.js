@@ -107,7 +107,7 @@ client.on('interactionCreate', async interaction => {
 });
 
 /* =====================================================
-   نظام الأمر !send (اللي طلبته)
+   نظام الأمر !send (بعد التعديل)
 ===================================================== */
 
 client.on('messageCreate', async (message) => {
@@ -169,24 +169,22 @@ client.on('messageCreate', async (message) => {
 
                 imageCount = num;
                 step++;
-                return m.reply(`📥 أرسل **${imageCount} صور** الآن (كل صورة في رسالة لحال).`);
+                return m.reply(`📥 أرسل **${imageCount} صور** الآن في **رسالة وحدة**.`);
             }
 
-            // استقبال الصور
+            // استقبال الصور دفعة وحدة
             if (step === 4) {
                 if (m.attachments.size === 0) {
-                    return m.reply('❌ لازم ترسل صورة.');
+                    return m.reply('❌ لازم ترسل صور.');
                 }
 
-                const attachment = m.attachments.first();
-                images.push(attachment.url);
-
-                if (images.length === imageCount) {
-                    step = 99;
-                    return sendFinal();
-                } else {
-                    return m.reply(`📥 استلمت صورة (${images.length}/${imageCount})… أرسل الباقي`);
+                if (m.attachments.size !== imageCount) {
+                    return m.reply(`❌ لازم ترسل **${imageCount} صور** في رسالة وحدة.`);
                 }
+
+                images = m.attachments.map(a => a.url);
+                step = 99;
+                return sendFinal();
             }
         });
 
@@ -212,6 +210,7 @@ client.on('messageCreate', async (message) => {
 });
 
 client.login(process.env.TOKEN);
+
 
 
 // =====================================================
