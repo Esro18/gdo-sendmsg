@@ -14,6 +14,10 @@ client.on('ready', () => {
     console.log(`🔥 Logged in as ${client.user.tag}`);
 });
 
+/* =====================================================
+   نظام السلاش حقك (ما لمسته)
+===================================================== */
+
 client.on('interactionCreate', async interaction => {
     if (!interaction.isChatInputCommand()) return;
     if (interaction.commandName !== 'send-msg') return;
@@ -100,6 +104,111 @@ client.on('interactionCreate', async interaction => {
             collector.stop();
         }
     });
+});
+
+/* =====================================================
+   نظام الأمر !send (اللي طلبته)
+===================================================== */
+
+client.on('messageCreate', async (message) => {
+    if (message.author.bot) return;
+
+    if (message.content === '!send') {
+        await message.reply('📌 وش الروم اللي تبغى أرسل فيه الرسالة؟');
+
+        const filter = (m) => m.author.id === message.author.id;
+        const collector = message.channel.createMessageCollector({ filter, time: 120000 });
+
+        let step = 0;
+        let targetChannel;
+        let finalMessage;
+        let wantImages = false;
+        let imageCount = 0;
+        let images = [];
+
+        collector.on('collect', async (m) => {
+
+            // اختيار الروم
+            if (step === 0) {
+                const channel = m.mentions.channels.first() || message.guild.channels.cache.get(m.content);
+                if (!channel) return m.reply('❌ ما لقيت الروم، حاول مرة ثانية.');
+
+                targetChannel = channel;
+                step++;
+                return m.reply('✏️ اكتب الرسالة اللي تبغى أرسلها:');
+            }
+
+            // كتابة الرسالة
+            if (step === 1) {
+                finalMessage = m.content;
+                step++;
+                return m.reply('🖼️ تبغى تضيف صور؟ (نعم / لا)');
+            }
+
+            // سؤال الصور
+            if (step === 2) {
+                if (m.content.toLowerCase() === 'نعم') {
+                    wantImages = true;
+                    step++;
+                    return m.reply('🔢 كم صورة تبغى تحط؟ (من 1 إلى 10)');
+                } else if (m.content.toLowerCase() === 'لا') {
+                    wantImages = false;
+                    step = 99;
+                    return sendFinal();
+                } else {
+                    return m.reply('❌ لازم تكتب: نعم أو لا');
+                }
+            }
+
+            // تحديد عدد الصور
+            if (step === 3) {
+                const num = parseInt(m.content);
+                if (isNaN(num) || num < 1 || num > 10) {
+                    return m.reply('❌ لازم رقم بين 1 و 10');
+                }
+
+                imageCount = num;
+                step++;
+                return m.reply(`📥 أرسل **${imageCount} صور** الآن (كل صورة في رسالة لحال).`);
+            }
+
+            // استقبال الصور
+            if (step === 4) {
+                if (m.attachments.size === 0) {
+                    return m.reply('❌ لازم ترسل صورة.');
+                }
+
+                const attachment = m.attachments.first();
+                images.push(attachment.url);
+
+                if (images.length === imageCount) {
+                    step = 99;
+                    return sendFinal();
+                } else {
+                    return m.reply(`📥 استلمت صورة (${images.length}/${imageCount})… أرسل الباقي`);
+                }
+            }
+        });
+
+        async function sendFinal() {
+            try {
+                if (wantImages && images.length > 0) {
+                    await targetChannel.send({
+                        content: finalMessage,
+                        files: images
+                    });
+                } else {
+                    await targetChannel.send(finalMessage);
+                }
+
+                await message.reply('✅ تم إرسال الرسالة بنجاح.');
+                collector.stop();
+            } catch (err) {
+                console.error(err);
+                message.reply('❌ صار خطأ أثناء الإرسال.');
+            }
+        }
+    }
 });
 
 client.login(process.env.TOKEN);
