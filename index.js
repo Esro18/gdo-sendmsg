@@ -15,7 +15,7 @@ client.on('ready', () => {
 });
 
 /* =====================================================
-   نظام السلاش حقك (ما لمسته)
+   نظام السلاش
 ===================================================== */
 
 client.on('interactionCreate', async interaction => {
@@ -34,6 +34,7 @@ client.on('interactionCreate', async interaction => {
     let role = null;
 
     collector.on('collect', async msg => {
+
         if (step === 0) {
             targetChannel = msg.mentions.channels.first();
             if (!targetChannel) return msg.reply('❌ منشن روم صحيح.');
@@ -81,24 +82,31 @@ client.on('interactionCreate', async interaction => {
             finalCollector.on('collect', async finalMsg => {
                 let content = role ? `${role}` : '';
 
-                if (useEmbed) {
-                    const embed = new EmbedBuilder()
-                        .setDescription(finalMsg.content || '')
-                        .setColor('#00AEEF');
+                const files = finalMsg.attachments.map(a => a.url);
 
-                    await targetChannel.send({
-                        content: content || null,
-                        embeds: [embed],
-                        files: finalMsg.attachments.map(a => a)
-                    });
-                } else {
-                    await targetChannel.send({
-                        content: content ? `${content}\n${finalMsg.content}` : finalMsg.content,
-                        files: finalMsg.attachments.map(a => a)
-                    });
+                try {
+                    if (useEmbed) {
+                        const embed = new EmbedBuilder()
+                            .setDescription(finalMsg.content || '')
+                            .setColor('#00AEEF');
+
+                        await targetChannel.send({
+                            content: content || null,
+                            embeds: [embed],
+                            files: files
+                        });
+                    } else {
+                        await targetChannel.send({
+                            content: content ? `${content}\n${finalMsg.content}` : finalMsg.content,
+                            files: files
+                        });
+                    }
+
+                    await finalMsg.reply('✅ **تم إرسال الرسالة بنجاح.**');
+                } catch (err) {
+                    console.error(err);
+                    await finalMsg.reply('❌ صار خطأ أثناء الإرسال.');
                 }
-
-                await finalMsg.reply('✅ **تم إرسال الرسالة بنجاح.**');
             });
 
             collector.stop();
@@ -107,7 +115,7 @@ client.on('interactionCreate', async interaction => {
 });
 
 /* =====================================================
-   نظام الأمر !send (بعد التعديل)
+   نظام الأمر !send
 ===================================================== */
 
 client.on('messageCreate', async (message) => {
@@ -128,7 +136,6 @@ client.on('messageCreate', async (message) => {
 
         collector.on('collect', async (m) => {
 
-            // اختيار الروم
             if (step === 0) {
                 const channel = m.mentions.channels.first() || message.guild.channels.cache.get(m.content);
                 if (!channel) return m.reply('❌ ما لقيت الروم، حاول مرة ثانية.');
@@ -138,14 +145,12 @@ client.on('messageCreate', async (message) => {
                 return m.reply('✏️ اكتب الرسالة اللي تبغى أرسلها:');
             }
 
-            // كتابة الرسالة
             if (step === 1) {
                 finalMessage = m.content;
                 step++;
                 return m.reply('🖼️ تبغى تضيف صور؟ (نعم / لا)');
             }
 
-            // سؤال الصور
             if (step === 2) {
                 if (m.content.toLowerCase() === 'نعم') {
                     wantImages = true;
@@ -160,7 +165,6 @@ client.on('messageCreate', async (message) => {
                 }
             }
 
-            // تحديد عدد الصور
             if (step === 3) {
                 const num = parseInt(m.content);
                 if (isNaN(num) || num < 1 || num > 10) {
@@ -172,7 +176,6 @@ client.on('messageCreate', async (message) => {
                 return m.reply(`📥 أرسل **${imageCount} صور** الآن في **رسالة وحدة**.`);
             }
 
-            // استقبال الصور دفعة وحدة
             if (step === 4) {
                 if (m.attachments.size === 0) {
                     return m.reply('❌ لازم ترسل صور.');
@@ -210,6 +213,7 @@ client.on('messageCreate', async (message) => {
 });
 
 client.login(process.env.TOKEN);
+
 
 
 
